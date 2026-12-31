@@ -6,7 +6,12 @@
     "./plugin-sdk": "./plugin-sdk/index.js",
     "./plugin-sdk/core": "./plugin-sdk/core.js",
     "./plugin-sdk/infra-runtime": "./plugin-sdk/infra-runtime.js",
-    "./plugin-sdk/media-runtime": "./plugin-sdk/media-runtime.js"
+    "./plugin-sdk/media-runtime": "./plugin-sdk/media-runtime.js",
+    "./plugin-sdk/account-id": "./plugin-sdk/core.js",
+    "./plugin-sdk/channel-config-schema": "./plugin-sdk/core.js",
+    "./plugin-sdk/channel-reply-pipeline": "./plugin-sdk/index.js",
+    "./plugin-sdk/command-auth": "./plugin-sdk/index.js",
+    "./plugin-sdk/temp-path": "./plugin-sdk/infra-runtime.js",
+    "./plugin-sdk/text-runtime": "./plugin-sdk/index.js"
   }
 }
-

@@ -10,7 +10,10 @@ export type PluginLogger = {
 export type OpenClawPluginApi = {
   runtime?: any;
   registerChannel(params: any): void;
-  registerCli(register: any, options?: any): void;
+  registerCli(
+    register: (ctx: { program: any; config: OpenClawConfig }) => void,
+    options?: { commands: string[] },
+  ): void;
   registerService(service: any): void;
 };
 

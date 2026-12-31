@@ -2,12 +2,12 @@ import os from "node:os";
 import path from "node:path";
 
 import type { PluginRuntime } from "openclaw/plugin-sdk";
+import { createTypingCallbacks } from "openclaw/plugin-sdk/channel-reply-pipeline";
 import {
-  createTypingCallbacks,
   resolveDirectDmAuthorizationOutcome,
-  resolvePreferredOpenClawTmpDir,
   resolveSenderCommandAuthorizationWithRuntime,
-} from "openclaw/plugin-sdk";
+} from "openclaw/plugin-sdk/command-auth";
+import { resolvePreferredOpenClawTmpDir } from "openclaw/plugin-sdk/temp-path";
 import {
   sendTyping,
 } from "../api/api.js";

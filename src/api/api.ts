@@ -33,7 +33,9 @@ export type WeixinApiOptions = {
 function readChannelVersion(): string {
   try {
     const dir = path.dirname(fileURLToPath(import.meta.url));
-    const pkgPath = path.resolve(dir, "..", "..", "package.json");
+    // The compiled module lives in dist/src/api, one level below the source layout.
+    const root = path.resolve(dir, "..", "..");
+    const pkgPath = path.join(path.basename(root) === "dist" ? path.dirname(root) : root, "package.json");
     const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8")) as { version?: string };
     return pkg.version ?? "unknown";
   } catch {
@@ -69,7 +71,6 @@ function buildHeaders(opts: { token?: string; body: string }): Record<string, st
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     AuthorizationType: "ilink_bot_token",
-    "Content-Length": String(Buffer.byteLength(opts.body, "utf-8")),
     "X-WECHAT-UIN": randomWechatUin(),
   };
   if (opts.token?.trim()) {
@@ -83,6 +84,59 @@ function buildHeaders(opts: { token?: string; body: string }): Record<string, st
     `requestHeaders: ${JSON.stringify({ ...headers, Authorization: headers.Authorization ? "Bearer ***" : undefined })}`,
   );
   return headers;
+}
+
+/**
+ * GET an endpoint with optional timeout. Used for media/CDN downloads where
+ * the body is empty and the server may stream a large response. Omitting
+ * `timeoutMs` (or passing 0) disables the abort controller so a slow CDN
+ * pull does not get killed mid-stream.
+ */
+export async function apiGetFetch(params: {
+  baseUrl: string;
+  endpoint: string;
+  timeoutMs?: number;
+  label: string;
+  token?: string;
+}): Promise<string> {
+  const base = ensureTrailingSlash(params.baseUrl);
+  const url = new URL(params.endpoint, base);
+  const hdrs: Record<string, string> = {
+    "X-WECHAT-UIN": randomWechatUin(),
+  };
+  if (params.token?.trim()) {
+    hdrs.Authorization = `Bearer ${params.token.trim()}`;
+    hdrs.AuthorizationType = "ilink_bot_token";
+  }
+  const routeTag = loadConfigRouteTag();
+  if (routeTag) {
+    hdrs.SKRouteTag = routeTag;
+  }
+  logger.debug(`GET ${redactUrl(url.toString())}`);
+
+  const hasTimeout = params.timeoutMs != null && params.timeoutMs > 0;
+  const controller = hasTimeout ? new AbortController() : undefined;
+  const t =
+    controller && hasTimeout
+      ? setTimeout(() => controller.abort(), params.timeoutMs as number)
+      : undefined;
+  try {
+    const res = await fetch(url.toString(), {
+      method: "GET",
+      headers: hdrs,
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+    if (t !== undefined) clearTimeout(t);
+    const rawText = await res.text();
+    logger.debug(`${params.label} status=${res.status} raw=${redactBody(rawText)}`);
+    if (!res.ok) {
+      throw new Error(`${params.label} ${res.status}: ${rawText}`);
+    }
+    return rawText;
+  } catch (err) {
+    if (t !== undefined) clearTimeout(t);
+    throw err;
+  }
 }
 
 /**
